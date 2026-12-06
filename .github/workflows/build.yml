@@ -196,7 +196,8 @@ jobs:
           source "$RUNNER_TEMP/stranos.sh"
           event upload "Packaging artifact"
           bash ".stranos/scripts/package-${FRAMEWORK}.sh"
-          tar -C out -czf artifact.tar.gz .
+          # Do not archive the "./" directory entry: the safe extractor rejects it.
+          (cd out && find . -mindepth 1 -printf '%P\0') | tar -C out --null -czf artifact.tar.gz -T -
 
       - name: Upload
         run: |
