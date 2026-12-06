@@ -197,7 +197,7 @@ jobs:
           event upload "Packaging artifact"
           bash ".stranos/scripts/package-${FRAMEWORK}.sh"
           # Do not archive the "./" directory entry: the safe extractor rejects it.
-          (cd out && find . -mindepth 1 -printf '%P\0') | tar -C out --null -czf artifact.tar.gz -T -
+          (cd out && find . -mindepth 1 -printf '%P\0') | tar -C out --null --no-recursion -czf artifact.tar.gz -T -
 
       - name: Upload
         run: |
