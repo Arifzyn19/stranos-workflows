@@ -32,6 +32,12 @@ on:
       output_dir:
         type: string
         default: ""
+      scripts_repo:
+        type: string
+        default: ""
+      scripts_ref:
+        type: string
+        default: ""
 
 jobs:
   build:
@@ -50,6 +56,8 @@ jobs:
       INSTALL_COMMAND: ${{ inputs.install_command }}
       BUILD_COMMAND: ${{ inputs.build_command }}
       OUTPUT_DIR: ${{ inputs.output_dir }}
+      SCRIPTS_REPO: ${{ inputs.scripts_repo }}
+      SCRIPTS_REF: ${{ inputs.scripts_ref }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,8 +68,10 @@ jobs:
         run: |
           set -euo pipefail
           wf="$GITHUB_WORKFLOW_REF"
-          echo "ref=${wf##*@}" >> "$GITHUB_OUTPUT"
-          echo "repo=${wf%%/.github/workflows/*}" >> "$GITHUB_OUTPUT"
+          repo="${SCRIPTS_REPO:-${wf%%/.github/workflows/*}}"
+          ref="${SCRIPTS_REF:-${wf##*@}}"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
 
       - name: Fetch Stranos scripts
         uses: actions/checkout@v4
