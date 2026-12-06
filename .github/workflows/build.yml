@@ -67,6 +67,16 @@ jobs:
           git -C .stranos fetch -q --depth 1 origin "$ref"
           git -C .stranos checkout -q FETCH_HEAD
 
+          # Some runners leave the nested checkout empty; fall back to the
+          # codeload tarball so build/package scripts are always present.
+          if [ ! -f ".stranos/scripts/build-${FRAMEWORK}.sh" ]; then
+            echo "git checkout did not provide scripts; using codeload tarball"
+            curl -fsSL "https://codeload.github.com/$repo/tar.gz/$ref" -o /tmp/stranos-scripts.tar.gz
+            tar -xzf /tmp/stranos-scripts.tar.gz -C .stranos --strip-components=1
+          fi
+          ls -l .stranos/scripts/build-"${FRAMEWORK}".sh .stranos/scripts/package-"${FRAMEWORK}".sh 2>/dev/null || true
+          test -f ".stranos/scripts/build-${FRAMEWORK}.sh"
+
       - name: Prepare helper
         run: |
           cat > "$RUNNER_TEMP/stranos.sh" <<'SH'
