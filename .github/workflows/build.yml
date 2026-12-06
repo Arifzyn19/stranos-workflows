@@ -55,27 +55,28 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch Stranos scripts
+      - name: Resolve Stranos workflow ref
+        id: wf
         run: |
           set -euo pipefail
           wf="$GITHUB_WORKFLOW_REF"
-          ref="${wf##*@}"
-          repo="${wf%%/.github/workflows/*}"
-          rm -rf .stranos
-          git init -q .stranos
-          git -C .stranos remote add origin "https://github.com/$repo"
-          git -C .stranos fetch -q --depth 1 origin "$ref"
-          git -C .stranos checkout -q FETCH_HEAD
+          echo "ref=${wf##*@}" >> "$GITHUB_OUTPUT"
+          echo "repo=${wf%%/.github/workflows/*}" >> "$GITHUB_OUTPUT"
 
-          # Some runners leave the nested checkout empty; fall back to the
-          # codeload tarball so build/package scripts are always present.
-          if [ ! -f ".stranos/scripts/build-${FRAMEWORK}.sh" ]; then
-            echo "git checkout did not provide scripts; using codeload tarball"
-            curl -fsSL "https://codeload.github.com/$repo/tar.gz/$ref" -o /tmp/stranos-scripts.tar.gz
-            tar -xzf /tmp/stranos-scripts.tar.gz -C .stranos --strip-components=1
-          fi
-          ls -l .stranos/scripts/build-"${FRAMEWORK}".sh .stranos/scripts/package-"${FRAMEWORK}".sh 2>/dev/null || true
+      - name: Fetch Stranos scripts
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.wf.outputs.repo }}
+          ref: ${{ steps.wf.outputs.ref }}
+          path: .stranos
+          fetch-depth: 1
+
+      - name: Check Stranos scripts
+        run: |
+          set -euo pipefail
           test -f ".stranos/scripts/build-${FRAMEWORK}.sh"
+          test -f ".stranos/scripts/package-${FRAMEWORK}.sh"
+          echo "scripts ready for ${FRAMEWORK}"
 
       - name: Prepare helper
         run: |
